@@ -95,6 +95,17 @@ t("markdown cards (reader): image inside link / image line with title", () => {
   const hab = [1, 2].map(n => `- ![Piso ${n}](https://static.fotocasa.es/images/ads/q${n}?rule=web_370x277_ar "Piso ${n}")\n  ### [Piso ${n} en venta, Málaga](https://www.habitaclia.com/comprar/piso/x/malaga-capital/0000000${n}-597b-4762-a6ab-54c669eba1f6/d)\n  2${n}5.000 € 7${n} m² 2 hab.`).join("\n\n");
   assert.deepEqual(P.parseResults(hab, "habitaclia", cM).map(x => x.thumbnail), [1, 2].map(n => `https://static.fotocasa.es/images/ads/q${n}?rule=web_370x277_ar`));
 });
+
+const IA = require("../lib/idealista-api.js");
+t("idealista API: criteria → form, result → listing", () => {
+  const f = IA.searchParams(H.withDefaults({ city: "valencia", scope: "city", priceMax: 300000, needLift: true }));
+  assert.equal(f.operation, "sale"); assert.equal(f.center, "39.4699,-0.3763"); assert.equal(f.maxPrice, "300000"); assert.equal(f.elevator, "true");
+  assert.equal(IA.searchParams(H.withDefaults({ city: "valencia", mode: "rent", type: "room" })).propertyType, "bedrooms");
+  assert.equal(IA.searchParams(H.withDefaults({ city: "valencia", mode: "land" })), null);
+  const x = IA.toListing({ propertyCode: "108123456", price: 245000, size: 85, rooms: 3, bathrooms: 2, floor: "3", hasLift: true, municipality: "València", address: "Ruzafa", operation: "sale", propertyType: "flat", status: "good", thumbnail: "https://img3.idealista.com/t.jpg", url: "https://www.idealista.com/inmueble/108123456/" }, H.withDefaults({ city: "valencia" }));
+  assert.equal(x.city, "valencia"); assert.equal(x.floor, 3); assert.equal(x.type, "flat"); assert.equal(x.lift, true);
+  assert.ok(H.check(x, H.withDefaults({ city: "valencia" })).ok);
+});
 t("run with mocked fetch", async () => {});
 const rep = await H.run({ city: "malaga", priceMax: 500000 }, async url => {
   if (url.includes("habitaclia")) return { ok: true, status: 200, text: habitaclia };

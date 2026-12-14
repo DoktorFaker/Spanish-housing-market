@@ -11,6 +11,12 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const S = require("../lib/regions.js");
 const P = require("../lib/portals.js");
 const HomeScan = require("../lib/scan.js");
+const IdealistaAPI = require("../lib/idealista-api.js");
+// idealista: only through its official Search API, when the repository has the secrets
+const { IDEALISTA_API_KEY, IDEALISTA_API_SECRET } = process.env;
+const extraSources = IDEALISTA_API_KEY && IDEALISTA_API_SECRET
+  ? [async c => ({ name: "idealista.com (API)", ...(await IdealistaAPI.search(c, IDEALISTA_API_KEY, IDEALISTA_API_SECRET, fetch)) })]
+  : [];
 const TODAY = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -54,7 +60,7 @@ async function main() {
   for (const search of cfg.searches) {
     const c = { detailLimit: cfg.detailLimit || 30, ...search };
     console.log(`== ${c.mode} ${c.city}`);
-    const rep = await HomeScan.run(c, get, p => p.done === p.total && console.log(`${p.phase} ${p.done}/${p.total}`), { usdToEur });
+    const rep = await HomeScan.run(c, get, p => p.done === p.total && console.log(`${p.phase} ${p.done}/${p.total}`), { usdToEur, extraSources });
     const prev = (previous.reports || []).find(x => x.criteria.mode === c.mode && x.criteria.city === c.city);
     rep.date = TODAY;
     HomeScan.carryOver(rep, prev, TODAY);

@@ -1,5 +1,7 @@
 // Cloudflare Worker: serves the site, /api/fetch (reads listing pages server-side for the Scan
-// button) and /api/fx (USD→EUR for Airbnb's nightly prices).
+// button), /api/idealista (idealista's official Search API, when your key is set up) and
+// /api/fx (USD→EUR for Airbnb's nightly prices).
+import IdealistaAPI from "./lib/idealista-api.js";
 // Only portals whose robots.txt allows reading the pages we use are on the list; idealista.com,
 // milanuncios.com, pisos.com, badi.com, vrbo.com and fincasrusticas.org are left out on purpose.
 const ALLOWED_HOSTS = [
@@ -45,6 +47,25 @@ export default {
         return new Response(text.slice(0, 3_000_000), { status: r.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
       } catch (e) {
         return json({ error: "Fetch failed", detail: String(e) }, 502);
+      }
+    }
+    // idealista: only through its official Search API, with your own key (Cloudflare secrets
+    // IDEALISTA_API_KEY and IDEALISTA_API_SECRET). Results are cached for 6 hours to save quota.
+    if (pathname === "/api/idealista") {
+      if (!env.IDEALISTA_API_KEY || !env.IDEALISTA_API_SECRET) return json({ error: "not set up" }, 501);
+      let c;
+      try { c = JSON.parse(searchParams.get("c") || "{}"); } catch { return json({ error: "bad criteria" }, 400); }
+      const cache = caches.default;
+      const cacheKey = new Request(`https://cache.local/idealista?${new URLSearchParams(IdealistaAPI.searchParams(c) || {}).toString()}`);
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
+      try {
+        const r = await IdealistaAPI.search(c, env.IDEALISTA_API_KEY, env.IDEALISTA_API_SECRET, fetch);
+        const res = new Response(JSON.stringify(r), { status: r.error ? 502 : 200, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=21600" } });
+        if (!r.error) await cache.put(cacheKey, res.clone());
+        return res;
+      } catch (e) {
+        return json({ error: String(e) }, 502);
       }
     }
     if (pathname === "/api/fx") {

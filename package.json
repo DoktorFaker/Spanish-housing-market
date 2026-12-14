@@ -2,7 +2,7 @@
   "name": "spanish-housing-market",
   "private": true,
   "scripts": {
-    "test": "node tests/parsers.test.mjs && node tests/i18n.test.mjs",
+    "test": "node tests/parsers.test.mjs && node tests/alerts.test.mjs && node tests/i18n.test.mjs",
     "dev": "npx wrangler@4 dev",
     "scan": "node scripts/scan.mjs",
     "ingest": "node scripts/ingest_saved.mjs"

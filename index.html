@@ -178,6 +178,14 @@
       <div class="src" id="sources"></div>
     </div>
     <div class="box">
+      <h2 data-t="setup.title"></h2>
+      <p class="hint" data-t="setup.hint"></p>
+      <h5 style="margin:10px 0 4px" data-t="setup.apiTitle"></h5>
+      <p class="hint" data-t="setup.api"></p>
+      <h5 style="margin:10px 0 4px" data-t="setup.alertsTitle"></h5>
+      <p class="hint" data-t="setup.alerts"></p>
+    </div>
+    <div class="box">
       <h2 data-t="saved.howTitle"></h2>
       <p class="hint" data-t="saved.how"></p>
     </div>
@@ -300,6 +308,17 @@ function renderManual() {
 }
 
 // ==================== SCAN ====================
+// idealista through its official Search API (only when the API key is set up in Cloudflare)
+async function idealistaSource(c) {
+  try {
+    const r = await fetch(`/api/idealista?c=${encodeURIComponent(JSON.stringify(c))}`);
+    if (r.status === 501 || r.status === 404) return { skipped: true };
+    const j = await r.json();
+    return { name: "idealista.com (API)", ...j };
+  } catch (e) {
+    return { skipped: true };
+  }
+}
 async function scanNow() {
   const btn = document.getElementById("btn-scan");
   const prog = document.getElementById("progress");
@@ -309,7 +328,7 @@ async function scanNow() {
   try {
     report = await HomeScan.run(crit, fetchText, p => {
       prog.textContent = p.phase === "search" ? t("scan.progress.search", p.done, p.total) : t("scan.progress.details", p.done, p.total);
-    }, { usdToEur });
+    }, { usdToEur, extraSources: [idealistaSource] });
     const prev = LS.get("feed." + crit.mode + "." + crit.city, null);
     HomeScan.carryOver(report, prev, today());
     LS.set("feed." + crit.mode + "." + crit.city, { items: report.items.map(x => ({ url: x.url, firstSeen: x.firstSeen })) });
@@ -541,9 +560,9 @@ function renderMarket() {
 
 // ==================== SOURCES ====================
 const SOURCE_LIST = [
-  ["idealista.com", "src.blocked"], ["fotocasa.es", "src.fotocasa"], ["habitaclia.com", "src.auto"], ["pisos.com", "src.unchecked"], ["yaencontre.com", "src.auto"],
+  ["idealista.com", "src.idealista"], ["fotocasa.es", "src.fotocasa"], ["habitaclia.com", "src.auto"], ["pisos.com", "src.alerts"], ["yaencontre.com", "src.auto"],
   ["terrenos.es", "src.land"], ["cocampo.com", "src.land"], ["fincasrusticas.org", "src.unchecked"], ["afinca.es", "src.land"], ["aldeasabandonadas.com", "src.villages"],
-  ["kyero.com", "src.kyero"], ["thinkspain.com", "src.province"], ["spainpropertyportal.com", "src.spp"], ["milanuncios.com", "src.blocked"], ["badi.com", "src.badi"],
+  ["kyero.com", "src.kyero"], ["thinkspain.com", "src.province"], ["spainpropertyportal.com", "src.spp"], ["milanuncios.com", "src.alerts"], ["badi.com", "src.badi"],
   ["spotahome.com", "src.rent"], ["housinganywhere.com", "src.rent"], ["airbnb.com", "src.airbnb"], ["vrbo.com", "src.vrbo"],
 ];
 function renderSources() {

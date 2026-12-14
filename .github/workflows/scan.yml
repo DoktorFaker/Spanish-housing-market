@@ -23,6 +23,10 @@ jobs:
           node-version: 20
       - name: Scan portals
         run: node scripts/scan.mjs
+        env:
+          # optional – idealista's official Search API (Settings → Secrets and variables → Actions)
+          IDEALISTA_API_KEY: ${{ secrets.IDEALISTA_API_KEY }}
+          IDEALISTA_API_SECRET: ${{ secrets.IDEALISTA_API_SECRET }}
       - name: Save results
         run: |
           git add data reports
