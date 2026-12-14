@@ -1,0 +1,12 @@
+{
+  "_note": "Scans run by GitHub Actions (Actions → Scan portals → Run workflow). Keep ranges wide: the website narrows the results to the criteria set in your browser.",
+  "searches": [
+    { "mode": "invest", "city": "malaga", "scope": "province", "priceMin": 40000, "priceMax": 600000, "areaMin": 25, "areaMax": 250 },
+    { "mode": "invest", "city": "alicante", "scope": "province", "priceMin": 40000, "priceMax": 600000, "areaMin": 25, "areaMax": 250 },
+    { "mode": "invest", "city": "valencia", "scope": "city", "priceMin": 40000, "priceMax": 600000, "areaMin": 25, "areaMax": 250 },
+    { "mode": "invest", "city": "madrid", "scope": "city", "priceMin": 80000, "priceMax": 900000, "areaMin": 25, "areaMax": 250 },
+    { "mode": "rent", "city": "madrid", "type": "both", "rentMax": 4000 },
+    { "mode": "land", "city": "malaga", "priceMin": 1000, "priceMax": 1000000 }
+  ],
+  "detailLimit": 30
+}

@@ -1,0 +1,31 @@
+name: Scan portals
+
+# Runs only when you start it: Actions → "Scan portals" → Run workflow.
+# (To scan automatically every morning, add:  schedule: [{ cron: "17 6 * * *" }])
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-data-commits # shared with "Read saved pages"
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Scan portals
+        run: node scripts/scan.mjs
+      - name: Save results
+        run: |
+          git add data reports
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git -c user.name="home-scan-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Scan $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1

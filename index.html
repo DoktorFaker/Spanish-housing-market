@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spain Home Finder</title>
+<script src="lib/i18n.js"></script>
+<script src="lib/regions.js"></script>
+<script src="lib/listing-es.js"></script>
+<script src="lib/portals.js"></script>
+<script src="lib/finance.js"></script>
+<script src="lib/scan.js"></script>
+<style>
+  :root {
+    --bg: #11100e; --panel: #1b1916; --card: #23201c; --border: #3a342c; --text: #f3ede4; --muted: #a59a8a;
+    --accent: #f2b33d; --red: #d9483b; --good: #3fbf6f; --warn: #f08a3c; --bad: #e5534b; --blue: #6aaaf5;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--blue); }
+  header { position: sticky; top: 0; z-index: 20; background: rgba(17,16,14,.96); backdrop-filter: blur(8px); border-bottom: 3px solid var(--red); padding: 10px 18px; display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+  .brand h1 { margin: 0; font-size: 1.15rem; }
+  .brand p { margin: 0; color: var(--muted); font-size: .8rem; }
+  .lang-sel { width: auto; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 999px; padding: 6px 10px; font-weight: 700; }
+  main { max-width: 1280px; margin: 0 auto; padding: 14px 18px 60px; }
+  .modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+  .mode { background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 10px 12px; cursor: pointer; text-align: left; color: var(--text); }
+  .mode strong { display: block; font-size: .95rem; }
+  .mode span { color: var(--muted); font-size: .78rem; line-height: 1.3; display: block; }
+  .mode.on { border-color: var(--accent); background: rgba(242,179,61,.08); }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 12px; scrollbar-width: none; }
+  .tab { flex-shrink: 0; background: var(--panel); color: var(--muted); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; }
+  .tab.on { background: var(--text); color: #111; }
+  section.panel { display: none; }
+  section.panel.on { display: block; }
+  .box { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .box h2 { margin: 0 0 6px; font-size: 1.1rem; }
+  .hint { color: var(--muted); font-size: .88rem; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+  .wide { grid-column: 1 / -1; }
+  label.l { display: block; font-size: .78rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  input[type=number], input[type=text], input[type=url], select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; font: inherit; min-width: 0; }
+  textarea { min-height: 120px; }
+  .pair { display: flex; gap: 6px; align-items: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); cursor: pointer; font-size: .84rem; }
+  .chip:has(input:checked) { border-color: var(--accent); background: rgba(242,179,61,.12); }
+  .chip input { margin: 0; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .seg button { background: var(--bg); color: var(--muted); border: 0; padding: 8px 12px; font-weight: 700; cursor: pointer; }
+  .seg button.on { background: var(--accent); color: #111; }
+  .btn { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
+  .btn.main { background: var(--accent); color: #111; border-color: var(--accent); font-size: 1rem; padding: 12px 20px; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .muted { color: var(--muted); }
+  .manual { margin-top: 12px; font-size: .86rem; color: var(--muted); }
+  .manual .btn { font-size: .82rem; padding: 6px 10px; margin: 4px 4px 0 0; }
+  .status { font-size: .82rem; color: var(--muted); margin-top: 8px; }
+  .status b.ok { color: var(--good); } .status b.no { color: var(--bad); }
+  .summary { margin: 6px 0 10px; }
+  .sorts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 12px; color: var(--muted); font-size: .85rem; }
+  .sorts select { width: auto; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 15px; display: flex; flex-direction: column; gap: 8px; }
+  .card.top { border-color: var(--accent); }
+  .c-head { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: .8rem; align-items: center; }
+  .rank { background: var(--accent); color: #111; border-radius: 8px; padding: 1px 8px; font-weight: 800; }
+  .c-title { font-weight: 700; font-size: 1rem; color: var(--text); text-decoration: none; line-height: 1.35; }
+  .c-price { font-size: 1.35rem; font-weight: 800; }
+  .c-meta { color: var(--muted); font-size: .88rem; }
+  .hl { background: rgba(63,191,111,.1); border: 1px solid rgba(63,191,111,.35); border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
+  .hl strong { color: var(--good); font-size: 1.08rem; }
+  .hl.neg { background: rgba(229,83,75,.08); border-color: rgba(229,83,75,.35); }
+  .hl.neg strong { color: var(--bad); }
+  .score { display: flex; align-items: center; gap: 10px; }
+  .score .big { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+  .bars { display: grid; gap: 4px; margin-top: 6px; }
+  .bar { display: grid; grid-template-columns: 120px 1fr 48px; gap: 8px; align-items: center; font-size: .8rem; color: var(--muted); }
+  .bar i { display: block; height: 7px; border-radius: 4px; background: var(--border); position: relative; overflow: hidden; }
+  .bar i b { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px; }
+  .badge { display: inline-block; font-size: .76rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  .badge.new { background: var(--blue); color: #111; border-color: var(--blue); }
+  .badge.good { color: var(--good); border-color: rgba(63,191,111,.5); }
+  .warn { color: var(--warn); font-size: .82rem; }
+  .thumb { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; display: block; }
+  details summary { cursor: pointer; color: var(--blue); font-weight: 700; font-size: .9rem; }
+  .card h5 { margin: 12px 0 5px; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .card ul { margin: 0; padding-left: 18px; font-size: .88rem; }
+  table.t { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  table.t td, table.t th { padding: 4px 6px 4px 0; text-align: left; }
+  table.t td.n, table.t th.n { text-align: right; white-space: nowrap; }
+  table.t tr.sum td { border-top: 1px solid var(--border); font-weight: 800; padding-top: 6px; }
+  table.mk tr { border-bottom: 1px solid var(--border); }
+  table.mk th { color: var(--muted); font-size: .78rem; cursor: pointer; }
+  .scroll { overflow-x: auto; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .actions .btn { font-size: .82rem; padding: 7px 11px; }
+  .empty { color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; padding: 18px; }
+  .src { display: grid; gap: 8px; }
+  .src div { display: grid; grid-template-columns: 190px 1fr; gap: 10px; font-size: .88rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+  .foot { color: var(--muted); font-size: .78rem; margin-top: 24px; }
+  @media (max-width: 760px) {
+    html { font-size: 16px; }
+    header { padding: 8px 12px; }
+    .brand p { display: none; }
+    main { padding: 10px 12px 50px; }
+    .modes { grid-template-columns: 1fr 1fr; }
+    .modes .mode:last-child { grid-column: 1 / -1; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .list { grid-template-columns: 1fr; }
+    .btn.main { width: 100%; justify-content: center; }
+    .bar { grid-template-columns: 96px 1fr 40px; }
+    .src div { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1 data-t="app.title"></h1>
+    <p data-t="app.sub"></p>
+  </div>
+  <select id="lang-sel" class="lang-sel" aria-label="Language" onchange="I18N.setLang(this.value); renderAll()"></select>
+</header>
+
+<main>
+  <div class="modes" id="modes"></div>
+
+  <nav class="tabs" id="tabs"></nav>
+
+  <section class="panel on" id="p-scan">
+    <div class="box">
+      <h2 data-t="crit.title"></h2>
+      <p class="hint" data-t="crit.hint"></p>
+      <div class="grid" id="crit"></div>
+      <div class="row">
+        <button class="btn main" id="btn-scan" onclick="scanNow()" data-t="scan.button"></button>
+        <span class="muted" id="progress"></span>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="manual" id="manual"></div>
+    </div>
+    <div class="summary" id="summary"></div>
+    <div class="sorts" id="sorts"></div>
+    <div class="list" id="list"></div>
+  </section>
+
+  <section class="panel" id="p-check">
+    <div class="box">
+      <h2 data-t="check.title"></h2>
+      <p class="hint" data-t="check.hint"></p>
+      <label class="l" data-t="check.link"></label>
+      <div class="pair"><input type="url" id="chk-url" placeholder="https://www.habitaclia.com/comprar/..." /><button class="btn" onclick="checkLink()" data-t="check.read"></button></div>
+      <label class="l" style="margin-top:12px;" data-t="check.paste"></label>
+      <textarea id="chk-text"></textarea>
+      <div class="row"><button class="btn main" onclick="checkText()" data-t="check.analyse"></button><span class="muted" id="chk-msg"></span></div>
+    </div>
+    <div class="list" id="chk-result"></div>
+  </section>
+
+  <section class="panel" id="p-saved"><div class="list" id="saved-list"></div></section>
+
+  <section class="panel" id="p-market">
+    <div class="box">
+      <h2 data-t="market.title"></h2>
+      <p class="hint" data-t="market.hint"></p>
+      <div class="scroll"><table class="t mk" id="market"></table></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-sources">
+    <div class="box">
+      <h2 data-t="sources.title"></h2>
+      <p class="hint" data-t="sources.hint"></p>
+      <div class="src" id="sources"></div>
+    </div>
+    <div class="box">
+      <h2 data-t="saved.howTitle"></h2>
+      <p class="hint" data-t="saved.how"></p>
+    </div>
+  </section>
+
+  <p class="foot" data-t="foot"></p>
+</main>
+
+<script>
+"use strict";
+const t = (k, ...a) => I18N.t(k, ...a);
+const C = SpainData.CITIES;
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem("shf." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("shf." + k, JSON.stringify(v)); } catch (e) {} },
+};
+let crit = HomeScan.withDefaults(LS.get("crit", {}));
+let report = null; // last scan (browser) or data/report.json (GitHub Actions)
+let sortBy = "rank";
+let tab = "scan";
+let usdToEur = 0.92;
+
+const fmt = n => (n == null || isNaN(n) ? "—" : Math.round(n).toLocaleString(I18N.locale()));
+const eur = n => (n == null || isNaN(n) ? "—" : fmt(n) + " €");
+const pct = (n, d = 1) => (n == null || isNaN(n) ? "—" : (n > 0 ? "+" : "") + n.toFixed(d) + "%");
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+
+// ==================== FETCHING ====================
+// 1) our Cloudflare Worker (/api/fetch, only portals that allow automated reading),
+// 2) r.jina.ai reader as a fallback for the same portals (e.g. when opened without the Worker).
+const READABLE = Object.values(Portals.PORTALS).map(p => new URL(p.base).hostname.replace(/^www\./, "")).concat(["airbnb.com", "terrenos.es"]);
+const readable = u => { try { const h = new URL(u).hostname; return READABLE.some(d => h === d || h.endsWith("." + d)); } catch (e) { return false; } };
+const BAD = /captcha|access denied|are you a robot|verify you are human|datadome|pardon our interruption/i;
+async function fetchText(url) {
+  if (!readable(url)) return { ok: false, status: 403, text: "" };
+  const tries = [`/api/fetch?url=${encodeURIComponent(url)}`, `https://r.jina.ai/${url}`];
+  let last = { ok: false, status: 0, text: "" };
+  for (const u of tries) {
+    try {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 25000);
+      const r = await fetch(u, { signal: ctrl.signal });
+      clearTimeout(to);
+      const text = await r.text();
+      if (r.status === 404 || r.status === 410) return { ok: false, status: r.status, text: "" };
+      if (r.ok && text.length > 600 && !BAD.test(text.slice(0, 5000))) return { ok: true, status: r.status, text };
+      last = { ok: false, status: r.status, text: "" };
+    } catch (e) {}
+  }
+  return last;
+}
+async function loadFx() {
+  try { const r = await fetch("/api/fx"); if (r.ok) { const j = await r.json(); if (j.usdToEur) usdToEur = j.usdToEur; } } catch (e) {}
+}
+
+// ==================== MODES, TABS, CRITERIA ====================
+const MODES = ["invest", "holiday", "live", "rent", "land"];
+const TABS = ["scan", "check", "saved", "market", "sources"];
+function renderModes() {
+  document.getElementById("modes").innerHTML = MODES.map(m =>
+    `<button class="mode ${crit.mode === m ? "on" : ""}" onclick="setMode('${m}')"><strong>${t("mode." + m)}</strong><span>${t("mode." + m + ".sub")}</span></button>`).join("");
+  document.getElementById("tabs").innerHTML = TABS.map(x =>
+    `<button class="tab ${tab === x ? "on" : ""}" onclick="showTab('${x}')">${t("tab." + x)}</button>`).join("");
+}
+function setMode(m) {
+  crit.mode = m;
+  if (m === "rent" && !["flat", "room", "both"].includes(crit.type)) crit.type = "both";
+  if (m !== "rent" && crit.type === "room") crit.type = "both";
+  saveCrit();
+  report = null;
+  renderAll();
+  loadFeed();
+}
+function showTab(x) {
+  tab = x;
+  for (const id of TABS) document.getElementById("p-" + id).classList.toggle("on", id === x);
+  renderModes();
+  if (x === "saved") renderSaved();
+}
+function saveCrit() { LS.set("crit", crit); }
+function setC(k, v) { crit[k] = v; saveCrit(); renderCrit(); renderManual(); }
+const num = id => { const v = document.getElementById(id).value; return v === "" ? null : +v; };
+
+function seg(key, opts) {
+  return `<div class="seg">${opts.map(([v, label]) => `<button class="${crit[key] === v ? "on" : ""}" onclick="setC('${key}','${v}')">${label}</button>`).join("")}</div>`;
+}
+function renderCrit() {
+  const m = crit.mode;
+  const cities = Object.values(C).sort((a, b) => a.name.localeCompare(b.name, "es"));
+  const h = [];
+  h.push(`<div><label class="l">${t("crit.city")}</label><select onchange="setC('city', this.value)">${cities.map(c => `<option value="${c.key}" ${crit.city === c.key ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>`);
+  h.push(`<div><label class="l">${t("crit.scope")}</label>${seg("scope", [["city", t("crit.scope.city")], ["province", t("crit.scope.province")]])}</div>`);
+  if (m === "rent") {
+    h.push(`<div class="wide"><label class="l">${t("crit.what")}</label>${seg("type", [["flat", t("type.flat")], ["room", t("type.room")], ["both", t("type.both")]])}</div>`);
+    h.push(`<div><label class="l">${t("crit.rentMax")}</label><input type="number" id="c-rentMax" value="${crit.rentMax ?? ""}" onchange="crit.rentMax=num('c-rentMax');saveCrit()"></div>`);
+  } else if (m !== "land") {
+    h.push(`<div class="wide"><label class="l">${t("crit.what")}</label>${seg("type", [["flat", t("type.flat")], ["house", t("type.house")], ["both", t("type.bothSale")]])}</div>`);
+  }
+  if (m !== "rent") h.push(`<div class="wide"><label class="l">${t("crit.budget")}</label><div class="pair"><input type="number" id="c-priceMin" value="${crit.priceMin ?? ""}" onchange="crit.priceMin=num('c-priceMin');saveCrit()"><input type="number" id="c-priceMax" value="${crit.priceMax ?? ""}" onchange="crit.priceMax=num('c-priceMax');saveCrit()"></div></div>`);
+  if (m === "land") {
+    h.push(`<div class="wide"><label class="l">${t("crit.plot")}</label><div class="pair"><input type="number" id="c-plotMin" value="${crit.plotMin ?? ""}" onchange="crit.plotMin=num('c-plotMin');saveCrit()"><input type="number" id="c-plotMax" value="${crit.plotMax ?? ""}" onchange="crit.plotMax=num('c-plotMax');saveCrit()"></div></div>`);
+    h.push(`<div class="wide"><label class="chip"><input type="checkbox" ${crit.villages ? "checked" : ""} onchange="crit.villages=this.checked;saveCrit()"> ${t("crit.villages")}</label></div>`);
+  } else {
+    h.push(`<div class="wide"><label class="l">${t("crit.size")}</label><div class="pair"><input type="number" id="c-areaMin" value="${crit.areaMin ?? ""}" onchange="crit.areaMin=num('c-areaMin');saveCrit()"><input type="number" id="c-areaMax" value="${crit.areaMax ?? ""}" onchange="crit.areaMax=num('c-areaMax');saveCrit()"></div></div>`);
+    h.push(`<div><label class="l">${t("crit.rooms")}</label><input type="number" min="0" max="8" id="c-roomsMin" value="${crit.roomsMin ?? ""}" onchange="crit.roomsMin=num('c-roomsMin');saveCrit()"></div>`);
+    if (m !== "rent") h.push(`<div><label class="l">${t("crit.newBuild")}</label>${seg("newBuild", [["any", t("nb.any")], ["only", t("nb.only")], ["exclude", t("nb.exclude")]])}</div>`);
+    h.push(`<div class="wide"><label class="l">${t("crit.must")}</label><div class="chips">${["needLift", "needTerrace", "needPool"].map(k => `<label class="chip"><input type="checkbox" ${crit[k] ? "checked" : ""} onchange="crit.${k}=this.checked;saveCrit()"> ${t("crit." + k)}</label>`).join("")}</div></div>`);
+  }
+  if (m === "invest" || m === "holiday") h.push(`<div class="wide"><label class="l">${t("crit.tax")}</label><select onchange="setC('taxProfile', this.value)">${["eu_nonresident", "non_eu", "resident"].map(x => `<option value="${x}" ${crit.taxProfile === x ? "selected" : ""}>${t("tax." + x)}</option>`).join("")}</select></div>`);
+  h.push(`<div><label class="l">${t("crit.details")}</label><input type="number" min="5" max="60" id="c-detail" value="${crit.detailLimit}" onchange="crit.detailLimit=num('c-detail')||20;saveCrit()"></div>`);
+  document.getElementById("crit").innerHTML = h.join("");
+  const c = C[crit.city];
+  if (m === "holiday" && c) document.getElementById("crit").insertAdjacentHTML("beforeend", `<p class="warn wide">${t("holiday.rules." + c.holiday, c.name)}</p>`);
+}
+
+function renderManual() {
+  const links = Portals.manualLinks(crit);
+  document.getElementById("manual").innerHTML = `<div>${t("manual.text")}</div>` + links.map(l => `<a class="btn" target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.name)} ↗</a>`).join("");
+}
+
+// ==================== SCAN ====================
+async function scanNow() {
+  const btn = document.getElementById("btn-scan");
+  const prog = document.getElementById("progress");
+  btn.disabled = true;
+  document.getElementById("list").innerHTML = "";
+  document.getElementById("summary").innerHTML = "";
+  try {
+    report = await HomeScan.run(crit, fetchText, p => {
+      prog.textContent = p.phase === "search" ? t("scan.progress.search", p.done, p.total) : t("scan.progress.details", p.done, p.total);
+    }, { usdToEur });
+    const prev = LS.get("feed." + crit.mode + "." + crit.city, null);
+    HomeScan.carryOver(report, prev, today());
+    LS.set("feed." + crit.mode + "." + crit.city, { items: report.items.map(x => ({ url: x.url, firstSeen: x.firstSeen })) });
+    prog.textContent = "";
+  } catch (e) {
+    prog.textContent = t("scan.failed") + " " + e.message;
+  }
+  btn.disabled = false;
+  renderReport();
+}
+
+// data/report.json: the scan run in GitHub Actions (all cities in criteria.json)
+async function loadFeed() {
+  try {
+    const r = await fetch("data/report.json", { cache: "no-store" });
+    if (!r.ok) return;
+    const feed = await r.json();
+    // holiday / live use the same for-sale listings as buy-to-rent
+    const saleModes = ["invest", "holiday", "live"];
+    const same = x => x.criteria.city === crit.city && (x.criteria.mode === crit.mode || (saleModes.includes(crit.mode) && saleModes.includes(x.criteria.mode)));
+    const mine = (feed.reports || []).find(same);
+    if (!mine || report) return;
+    let saved = [];
+    try { const s = await fetch("data/saved.json", { cache: "no-store" }); if (s.ok) saved = (await s.json()).items || []; } catch (e) {}
+    report = { ...mine, items: mine.items.slice(), portals: { ...mine.portals }, fromFeed: feed.date };
+    // re-check against the criteria set here, so the feed follows your budget and filters
+    const c = HomeScan.withDefaults({ ...crit });
+    report.items = report.items.filter(p => HomeScan.check(p, c).ok).map(p => HomeScan.evaluate(p, c, { ...(mine.ctx || {}), usdToEur }));
+    HomeScan.mergeSaved(report, saved, c);
+    renderReport();
+  } catch (e) {}
+}
+
+function sorted(items) {
+  const a = items.slice();
+  const by = {
+    rank: (x, y) => y.rankValue - x.rankValue,
+    price: (x, y) => x.price - y.price,
+    ppm2: (x, y) => (x.area ? x.price / x.area : 1e9) - (y.area ? y.price / y.area : 1e9),
+    newest: (x, y) => String(y.firstSeen || "").localeCompare(String(x.firstSeen || "")),
+  }[sortBy];
+  return a.sort(by);
+}
+
+function renderReport() {
+  const s = document.getElementById("summary"), list = document.getElementById("list"), st = document.getElementById("status"), so = document.getElementById("sorts");
+  if (!report) { s.innerHTML = ""; list.innerHTML = `<div class="empty">${t("scan.empty")}</div>`; st.innerHTML = ""; so.innerHTML = ""; return; }
+  const r = report.stats || {};
+  s.innerHTML = `<b>${t("scan.summary", r.found ?? "—", r.shown ?? report.items.length)}</b>${report.fromFeed ? ` <span class="muted">· ${t("scan.fromFeed", report.fromFeed)}</span>` : ""}`;
+  st.innerHTML = Object.entries(report.portals || {}).map(([n, x]) => x.external ? `${esc(n)}: ${x.listings}` :
+    `${esc(n)}: <b class="${x.read ? "ok" : "no"}">${x.read}/${x.pages}</b> ${t("scan.pages")}, ${x.listings} ${t("scan.listings")}${x.error ? ` (${esc(x.error)})` : ""}`).join(" · ");
+  so.innerHTML = `${t("sort.label")} <select onchange="sortBy=this.value;renderReport()">${["rank", "price", "ppm2", "newest"].map(k => `<option value="${k}" ${sortBy === k ? "selected" : ""}>${t("sort." + k)}</option>`).join("")}</select>`;
+  const items = sorted(report.items || []);
+  list.innerHTML = items.length ? items.map((p, i) => card(p, i)).join("") : `<div class="empty">${t("scan.none")}</div>`;
+}
+
+// ==================== CARDS ====================
+function bars(parts) {
+  return `<div class="bars">${Object.entries(parts).map(([k, x]) => `<div class="bar"><span>${t("part." + k)}${x.unknown ? " ?" : ""}</span><i><b style="width:${Math.round((x.score / x.max) * 100)}%"></b></i><span>${Math.round(x.score)}/${x.max}</span></div>`).join("")}</div>`;
+}
+function facts(p) {
+  const f = [];
+  const yes = (k, label) => { if (p[k] === true) f.push(`<span class="badge good">✓ ${t(label)}</span>`); else if (p[k] === false) f.push(`<span class="badge">✗ ${t(label)}</span>`); };
+  if (p.newBuild) f.push(`<span class="badge good">${t("fact.newBuild")}</span>`);
+  if (p.finish) f.push(`<span class="badge">${t("finish." + p.finish)}</span>`);
+  yes("lift", "fact.lift"); yes("terrace", "fact.terrace"); yes("pool", "fact.pool"); yes("parking", "fact.parking"); yes("ac", "fact.ac"); yes("furnished", "fact.furnished");
+  if (p.energyClass) f.push(`<span class="badge">${t("fact.energy", p.energyClass)}</span>`);
+  if (p.year) f.push(`<span class="badge">${t("fact.year", p.year)}</span>`);
+  if (p.floor != null) f.push(`<span class="badge">${t("fact.floor", p.floor)}</span>`);
+  if (p.landClass) f.push(`<span class="badge">${t("land." + p.landClass)}</span>`);
+  for (const u of p.utilities || []) f.push(`<span class="badge good">${t("util." + u)}</span>`);
+  return f.length ? `<div class="facts">${f.join("")}</div>` : "";
+}
+function costTable(rows) {
+  return `<table class="t">${rows.map(([k, v, sum]) => `<tr class="${sum ? "sum" : ""}"><td>${k}</td><td class="n">${v}</td></tr>`).join("")}</table>`;
+}
+function card(p, i) {
+  const c = C[p.city];
+  const isNew = p.firstSeen === today();
+  const saved = LS.get("saved", []).some(x => x.url === p.url);
+  const meta = [];
+  if (p.area) meta.push(`${fmt(p.area)} m²`);
+  if (p.rooms != null) meta.push(t("meta.rooms", p.rooms));
+  if (p.baths) meta.push(t("meta.baths", p.baths));
+  if (p.plotM2) meta.push(p.plotM2 >= 10000 ? `${(p.plotM2 / 10000).toLocaleString(I18N.locale(), { maximumFractionDigits: 2 })} ha` : `${fmt(p.plotM2)} m² ${t("meta.plot")}`);
+  meta.push(c ? esc(c.name) : p.province ? t("meta.province", esc((Object.values(C).find(x => x.prov === p.province) || { name: p.province }).name)) : t("meta.placeUnknown"));
+  const priceLine = p.rental ? `${eur(p.price)} <span class="muted" style="font-size:.9rem">${t("meta.perMonth")}</span>` : eur(p.price);
+  let body = "";
+  if (p.invest && crit.mode !== "holiday" && crit.mode !== "live") {
+    const v = p.invest;
+    body += `<div class="hl ${v.netRoi < 0 ? "neg" : ""}">${t("inv.roi")} <strong>${v.netRoi.toFixed(2)}%</strong> · ${t("inv.netMonth", eur(v.netMonthly))}<br><span class="muted">${t("inv.gross", v.grossYield.toFixed(1), eur(v.rent))}${v.vsCityPct != null ? " · " + t("inv.vsCity", pct(v.vsCityPct, 0)) : ""}</span></div>`;
+    body += `<details><summary>${t("inv.costs")}</summary>${costTable([
+      [t("inv.price"), eur(p.price)], [t(v.taxKind === "vat" ? "inv.vat" : "inv.itp", (v.taxRate * 100).toFixed(1)), eur(v.purchaseTax)], [t("inv.notary"), eur(v.notary)], [t("inv.fitout"), eur(v.fitOut)], [t("inv.total"), eur(v.totalCapital), 1],
+      [t("inv.rentYear"), eur(v.gross)], [t("inv.ibi") + (v.estimatedIbi ? " *" : ""), "−" + eur(v.ibi)], [t("inv.community") + (v.estimatedCommunity ? " *" : ""), "−" + eur(v.community)], [t("inv.insurance"), "−" + eur(v.insurance + v.maintenance)], [t("inv.tax"), "−" + eur(v.rentTax)], [t("inv.net"), eur(v.netYear), 1],
+    ])}<p class="muted" style="font-size:.78rem">${t("inv.note")}</p></details>`;
+  }
+  if (p.holiday) {
+    const v = p.holiday;
+    if (v.unknown) body += `<div class="hl neg">${t("hol.unknown")}</div>`;
+    else body += `<div class="hl ${v.netRoi < 0 ? "neg" : ""}">${t("hol.roi")} <strong>${v.netRoi.toFixed(2)}%</strong> · ${t("inv.netMonth", eur(v.netMonthly))}<br><span class="muted">${t("hol.detail", eur(v.night), Math.round(v.occupancy * 100))}</span></div>`;
+    if (p.invest) body += `<div class="muted" style="font-size:.85rem">${t("hol.vsLong", p.invest.netRoi.toFixed(2))}</div>`;
+    if (v.rules) body += `<div class="warn">${t("holiday.rules." + v.rules, c ? c.name : "")}</div>`;
+  }
+  if (p.live && crit.mode === "live") body += `<div class="score"><span class="big">${p.live.total}</span><span class="muted">/100 ${t("live.score")}</span></div>${bars(p.live.parts)}${p.invest && p.invest.vsCityPct != null ? `<div class="muted" style="font-size:.85rem">${t("inv.vsCity", pct(p.invest.vsCityPct, 0))} · ${t("live.buyCost", eur(p.invest.purchaseTax + p.invest.notary))}</div>` : ""}`;
+  if (p.tenant) {
+    const v = p.tenant;
+    body += `<div class="score"><span class="big">${v.total}</span><span class="muted">/100 ${t("ten.score")}</span></div><div class="hl">${t("ten.monthly")} <strong>${eur(v.monthly)}</strong><br><span class="muted">${t("ten.split", eur(v.rent), eur(v.bills) + (v.billsEstimated ? " *" : ""))}${v.diffPct != null ? " · " + t("ten.vs", pct(v.diffPct, 0)) : ""}</span></div>${bars(v.parts)}`;
+    if (v.pros.length) body += `<h5>${t("ten.pros")}</h5><ul>${v.pros.map(x => `<li>${t("pro." + x)}</li>`).join("")}</ul>`;
+    if (v.cons.length) body += `<h5>${t("ten.cons")}</h5><ul>${v.cons.map(x => `<li>${t("con." + x)}</li>`).join("")}</ul>`;
+    if (v.ask.length) body += `<h5>${t("ten.ask")}</h5><ul>${v.ask.map(x => `<li>${t("ask." + x)}</li>`).join("")}</ul>`;
+  }
+  if (p.land) {
+    const v = p.land;
+    body += `<div class="score"><span class="big">${v.score.total}</span><span class="muted">/100 ${t("land.score")}</span></div><div class="hl">${v.ppm2 != null ? t("land.ppm2", v.ppm2 < 10 ? v.ppm2.toFixed(2) : fmt(v.ppm2)) : t("land.noSize")}${v.vsPct != null ? " · " + t("land.vs", pct(v.vsPct, 0)) : ""}<br><span class="muted">${t("land.total", eur(v.totalCapital))}</span></div>${bars(v.score.parts)}`;
+  }
+  const unk = (p.unknown || []).length ? `<div class="warn">${t("unknown", p.unknown.map(u => t("unk." + u)).join(", "))}</div>` : "";
+  return `<article class="card ${i === 0 && sortBy === "rank" ? "top" : ""}">
+    <div class="c-head"><span>${i != null ? `<span class="rank">#${i + 1}</span> ` : ""}${esc(p.portal || "")}${isNew ? ` <span class="badge new">${t("badge.new")}</span>` : ""}</span>
+      <button class="btn" style="padding:3px 9px" onclick='toggleSave(${JSON.stringify(p.url)})' title="${t("save")}">${saved ? "★" : "☆"}</button></div>
+    ${p.thumbnail ? `<img class="thumb" src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+    <a class="c-title" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title || p.url)}</a>
+    <div class="c-price">${priceLine}</div>
+    <div class="c-meta">${meta.join(" · ")}${p.area && !p.rental ? ` · ${fmt(p.price / p.area)} €/m²` : ""}</div>
+    ${body}${facts(p)}${unk}
+    <div class="actions"><a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">${t("open")} ↗</a></div>
+  </article>`;
+}
+
+// ==================== SAVED ====================
+function findItem(url) {
+  return ((report && report.items) || []).concat(lastChecked ? [lastChecked] : []).find(x => x.url === url);
+}
+function toggleSave(url) {
+  const s = LS.get("saved", []);
+  const i = s.findIndex(x => x.url === url);
+  if (i >= 0) s.splice(i, 1);
+  else { const p = findItem(url); if (p) s.push({ ...p, savedMode: crit.mode }); }
+  LS.set("saved", s);
+  renderReport();
+  if (tab === "saved") renderSaved();
+}
+function renderSaved() {
+  const s = LS.get("saved", []);
+  document.getElementById("saved-list").innerHTML = s.length ? s.map(p => card(HomeScan.evaluate({ ...p }, HomeScan.withDefaults({ ...crit, mode: p.savedMode || crit.mode }), { usdToEur }), null)).join("") : `<div class="empty">${t("saved.empty")}</div>`;
+}
+
+// ==================== CHECK ONE LISTING ====================
+let lastChecked = null;
+function showChecked(p) {
+  const c = HomeScan.withDefaults(crit);
+  if (!p.city) p.city = crit.city;
+  if (crit.mode === "rent") p.rental = true;
+  HomeScan.evaluate(p, c, { usdToEur });
+  p.unknown = HomeScan.check(p, c).unknown || [];
+  lastChecked = p;
+  document.getElementById("chk-result").innerHTML = card(p, null);
+}
+async function checkLink() {
+  const url = document.getElementById("chk-url").value.trim();
+  const msg = document.getElementById("chk-msg");
+  if (!url) return;
+  if (!readable(url)) { msg.textContent = t("check.notReadable"); return; }
+  msg.textContent = t("check.reading");
+  const r = await fetchText(url);
+  if (!r.ok) { msg.textContent = t("check.failed"); return; }
+  const d = ListingES.parse(r.text, url);
+  const og = r.text.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
+  const title = (r.text.match(/<title>([^<]{5,160})<\/title>/i) || r.text.match(/^Title:\s*(.+)$/m) || [])[1];
+  msg.textContent = d.price ? "" : t("check.noPrice");
+  showChecked({ ...d, url, portal: new URL(url).hostname.replace(/^www\./, ""), title: title || ListingES.slugTitle(url), thumbnail: og ? og[1] : null });
+}
+function checkText() {
+  const text = document.getElementById("chk-text").value;
+  if (!text.trim()) return;
+  const d = ListingES.parse(text, crit.mode === "land" ? "terreno" : crit.mode === "rent" ? "alquiler" : "");
+  document.getElementById("chk-msg").textContent = d.price ? "" : t("check.noPrice");
+  showChecked({ ...d, url: document.getElementById("chk-url").value.trim() || "#", portal: t("check.pasted"), title: text.trim().split("\n")[0].slice(0, 120) });
+}
+
+// ==================== MARKET ====================
+let mkSort = "yield";
+function renderMarket() {
+  const rows = Object.values(C).map(c => {
+    const tax = SpainData.purchaseTax(250000, c.key, false);
+    return { c, yield: (c.rentM2 * 12 / c.priceM2) * 100, itp: tax.rate * 100, rent70: c.rentM2 * 70, price70: c.priceM2 * 70 };
+  });
+  const by = { yield: (a, b) => b.yield - a.yield, price: (a, b) => a.c.priceM2 - b.c.priceM2, rent: (a, b) => b.c.rentM2 - a.c.rentM2, name: (a, b) => a.c.name.localeCompare(b.c.name, "es") }[mkSort];
+  rows.sort(by);
+  const th = (k, label, n) => `<th class="${n ? "n" : ""}" onclick="mkSort='${k}';renderMarket()">${label}${mkSort === k ? " ▾" : ""}</th>`;
+  document.getElementById("market").innerHTML = `<tr>${th("name", t("mk.city"))}${th("price", t("mk.price"), 1)}${th("rent", t("mk.rent"), 1)}${th("yield", t("mk.yield"), 1)}<th class="n">${t("mk.itp")}</th><th>${t("mk.holiday")}</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.c.name)}<br><span class="muted" style="font-size:.75rem">${esc(SpainData.REGIONS[r.c.region].name)}</span></td><td class="n">${fmt(r.c.priceM2)} €</td><td class="n">${r.c.rentM2.toFixed(1)} €</td><td class="n"><b>${r.yield.toFixed(1)}%</b></td><td class="n">${r.itp.toFixed(1)}%</td><td>${t("hol.short." + r.c.holiday)}</td></tr>`).join("");
+}
+
+// ==================== SOURCES ====================
+const SOURCE_LIST = [
+  ["idealista.com", "src.blocked"], ["fotocasa.es", "src.fotocasa"], ["habitaclia.com", "src.auto"], ["pisos.com", "src.unchecked"], ["yaencontre.com", "src.auto"],
+  ["terrenos.es", "src.land"], ["cocampo.com", "src.land"], ["fincasrusticas.org", "src.unchecked"], ["afinca.es", "src.land"], ["aldeasabandonadas.com", "src.villages"],
+  ["kyero.com", "src.kyero"], ["thinkspain.com", "src.province"], ["spainpropertyportal.com", "src.spp"], ["milanuncios.com", "src.blocked"], ["badi.com", "src.badi"],
+  ["spotahome.com", "src.rent"], ["housinganywhere.com", "src.rent"], ["airbnb.com", "src.airbnb"], ["vrbo.com", "src.vrbo"],
+];
+function renderSources() {
+  document.getElementById("sources").innerHTML = SOURCE_LIST.map(([n, k]) => `<div><b>${n}</b><span>${t(k)}</span></div>`).join("");
+}
+
+// ==================== START ====================
+function renderStatic() {
+  document.documentElement.lang = I18N.lang();
+  document.title = t("app.title").replace(/^\S+\s/, "");
+  for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+  const sel = document.getElementById("lang-sel");
+  sel.innerHTML = I18N.LANGS.map(l => `<option value="${l.code}" ${l.code === I18N.lang() ? "selected" : ""}>${l.name}</option>`).join("");
+}
+function renderAll() {
+  renderStatic(); renderModes(); renderCrit(); renderManual(); renderReport(); renderMarket(); renderSources();
+  if (tab === "saved") renderSaved();
+  if (lastChecked) showChecked(lastChecked);
+}
+renderAll();
+loadFx();
+loadFeed();
+</script>
+</body>
+</html>

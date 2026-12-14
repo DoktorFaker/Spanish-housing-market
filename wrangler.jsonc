@@ -1,0 +1,9 @@
+{
+  "name": "spanish-housing-market",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true, // public link: spanish-housing-market.<your-subdomain>.workers.dev
+  "preview_urls": true,
+  "assets": { "directory": "./", "binding": "ASSETS" },
+  "observability": { "enabled": true }
+}
