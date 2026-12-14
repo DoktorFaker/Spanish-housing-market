@@ -71,6 +71,30 @@ t("listingKey", () => {
   assert.equal(P.listingKey("https://www.yaencontre.com/venta/piso/inmueble-79399-113286006"), "yaencontre.com:113286006");
   assert.equal(P.listingKey("https://www.habitaclia.com/comprar/x/malaga-capital/b55a2fe7-597b-4762-a6ab-54c669eba1f6/d"), "habitaclia.com:b55a2fe7-597b-4762-a6ab-54c669eba1f6");
 });
+
+// Photos: most portals put the photo BEFORE the listing link – each card must get its own photo
+const cM = H.withDefaults({ city: "malaga", priceMax: 900000 });
+t("photo before link, <article> cards", () => {
+  const html = `<header><img src="/logo.svg"></header>` + [1, 2, 3].map(n => `<article class="list-item"><div class="gallery"><img data-src="https://static.fotocasa.es/images/ads/p${n}?rule=web_370x277_ar" src="data:image/gif;base64,R0"></div><h3><a href="https://www.habitaclia.com/comprar/piso/centro/malaga-capital/0000000${n}-597b-4762-a6ab-54c669eba1f6/d">Piso ${n} en Málaga</a></h3><span>2${n}0.000 €</span><span>7${n} m2</span></article>`).join("");
+  const r = P.parseResults(html, "habitaclia", cM);
+  assert.deepEqual(r.map(x => x.thumbnail), [1, 2, 3].map(n => `https://static.fotocasa.es/images/ads/p${n}?rule=web_370x277_ar`));
+});
+t("photo before link, no wrappers", () => {
+  const html = `<p>intro</p>` + [1, 2, 3].map(n => `<span><img src="https://media.yaencontre.com/img/photo/w380/${n}.jpg"></span><a href="/venta/piso/inmueble-7939${n}-11328600${n}">Piso ${n}, Málaga</a><p>2${n}0.000 € 7${n} m² 3 habs</p>`).join("") + `<footer>contact</footer>`;
+  const r = P.parseResults(html, "yaencontre", cM);
+  assert.deepEqual(r.map(x => x.thumbnail), [1, 2, 3].map(n => `https://media.yaencontre.com/img/photo/w380/${n}.jpg`));
+});
+t("photo after link (card starts with the link)", () => {
+  const html = [1, 2, 3].map(n => `<a href="https://www.spotahome.com/malaga/for-rent:apartments/34233${n}">Apartment ${n} in Málaga</a><img src="https://photos.spotahome.com/${n}.jpg"><b>1${n}00 €/month</b>`).join("<hr>") + "<footer>©</footer>";
+  const r = P.parseResults(html, "spotahome", H.withDefaults({ city: "malaga", mode: "rent" }));
+  assert.deepEqual(r.map(x => x.thumbnail), [1, 2, 3].map(n => `https://photos.spotahome.com/${n}.jpg`));
+});
+t("markdown cards (reader): image inside link / image line with title", () => {
+  const ts = [1, 2].map(n => `- [![${n} bedroom Flat for sale in Málaga city - € 4${n}8,000](https://cdn.thinkwebcontent.com/property/x/${n}.jpg)](https://www.thinkspain.com/property-for-sale/1013884${n})\n  € 4${n}8,000 ${n} beds 1${n}0 m² built`).join("\n");
+  assert.deepEqual(P.parseResults(ts, "thinkspain", cM).map(x => x.thumbnail), [1, 2].map(n => `https://cdn.thinkwebcontent.com/property/x/${n}.jpg`));
+  const hab = [1, 2].map(n => `- ![Piso ${n}](https://static.fotocasa.es/images/ads/q${n}?rule=web_370x277_ar "Piso ${n}")\n  ### [Piso ${n} en venta, Málaga](https://www.habitaclia.com/comprar/piso/x/malaga-capital/0000000${n}-597b-4762-a6ab-54c669eba1f6/d)\n  2${n}5.000 € 7${n} m² 2 hab.`).join("\n\n");
+  assert.deepEqual(P.parseResults(hab, "habitaclia", cM).map(x => x.thumbnail), [1, 2].map(n => `https://static.fotocasa.es/images/ads/q${n}?rule=web_370x277_ar`));
+});
 t("run with mocked fetch", async () => {});
 const rep = await H.run({ city: "malaga", priceMax: 500000 }, async url => {
   if (url.includes("habitaclia")) return { ok: true, status: 200, text: habitaclia };

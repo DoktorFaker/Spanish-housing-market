@@ -364,6 +364,7 @@ function renderReport() {
   so.innerHTML = `${t("sort.label")} <select onchange="sortBy=this.value;renderReport()">${["rank", "price", "ppm2", "newest"].map(k => `<option value="${k}" ${sortBy === k ? "selected" : ""}>${t("sort." + k)}</option>`).join("")}</select>`;
   const items = sorted(report.items || []);
   list.innerHTML = items.length ? items.map((p, i) => card(p, i)).join("") : `<div class="empty">${t("scan.none")}</div>`;
+  watchPhotos(list);
 }
 
 // ==================== CARDS ====================
@@ -383,6 +384,41 @@ function facts(p) {
   for (const u of p.utilities || []) f.push(`<span class="badge good">${t("util." + u)}</span>`);
   return f.length ? `<div class="facts">${f.join("")}</div>` : "";
 }
+// Photo with a fallback: the card's photo → the listing page's own preview photo (from the scan,
+// or read now from the listing page when the portal can be read). Hidden if none loads.
+function photoTag(p) {
+  const list = [p.thumbnail, p.photo].filter(Boolean);
+  if (!list.length && !readable(p.url || "")) return "";
+  return `<img class="thumb" alt="" loading="lazy" referrerpolicy="no-referrer" data-url="${esc(p.url || "")}" data-try="0" data-list="${esc(JSON.stringify(list))}" ${list.length ? `src="${esc(list[0])}"` : "hidden"} onerror="photoFail(this)">`;
+}
+const ogCache = {};
+async function photoFail(img) {
+  const list = JSON.parse(img.dataset.list || "[]");
+  const page = img.dataset.url;
+  const i = +img.dataset.try + 1;
+  img.dataset.try = i;
+  if (i < list.length) { img.src = list[i]; return; }
+  if (i === list.length && page && readable(page)) {
+    if (!(page in ogCache)) {
+      ogCache[page] = null;
+      const r = await fetchText(page);
+      const og = r.ok && (r.text.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) || r.text.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i));
+      if (og && !/logo|th_main|placeholder/i.test(og[1])) ogCache[page] = og[1].replace(/&amp;/g, "&");
+    }
+    const og = ogCache[page];
+    if (og && !list.includes(og)) { img.dataset.list = JSON.stringify(list.concat(og)); img.hidden = false; img.src = og; return; }
+  }
+  img.remove();
+}
+// cards that came without a photo: look for the listing's preview photo when they scroll into view
+const photoWatch = "IntersectionObserver" in window ? new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) { photoWatch.unobserve(e.target); const img = e.target.querySelector("img.thumb[hidden]"); if (img) photoFail(img); }
+}, { rootMargin: "300px" }) : null;
+function watchPhotos(root) {
+  if (!photoWatch) return;
+  for (const img of root.querySelectorAll("img.thumb[hidden]")) { img.dataset.try = -1; photoWatch.observe(img.closest(".card")); }
+}
+
 function costTable(rows) {
   return `<table class="t">${rows.map(([k, v, sum]) => `<tr class="${sum ? "sum" : ""}"><td>${k}</td><td class="n">${v}</td></tr>`).join("")}</table>`;
 }
@@ -429,7 +465,7 @@ function card(p, i) {
   return `<article class="card ${i === 0 && sortBy === "rank" ? "top" : ""}">
     <div class="c-head"><span>${i != null ? `<span class="rank">#${i + 1}</span> ` : ""}${esc(p.portal || "")}${isNew ? ` <span class="badge new">${t("badge.new")}</span>` : ""}</span>
       <button class="btn" style="padding:3px 9px" onclick='toggleSave(${JSON.stringify(p.url)})' title="${t("save")}">${saved ? "★" : "☆"}</button></div>
-    ${p.thumbnail ? `<img class="thumb" src="${esc(p.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+    ${photoTag(p)}
     <a class="c-title" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title || p.url)}</a>
     <div class="c-price">${priceLine}</div>
     <div class="c-meta">${meta.join(" · ")}${p.area && !p.rental ? ` · ${fmt(p.price / p.area)} €/m²` : ""}</div>
