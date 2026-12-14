@@ -29,18 +29,16 @@ Each portal's robots.txt was checked in December 2026. Only the pages it allows 
 | terrenos.es, cocampo.com, afinca.es | Automatic: land mode, province pages |
 | aldeasabandonadas.com | Automatic: land mode, when "villages" is ticked |
 | airbnb.com | Holiday mode only: the average nightly price by month from the plain /s/<City>--Spain page. No listings are read |
-| idealista.com | Never scraped: it blocks automated readers and its terms forbid getting around that. **Automatic through its official Search API** once you add your key (see below), plus alert e-mails |
-| pisos.com, milanuncios.com | Never scraped: milanuncios blocks automated readers, and pisos.com's rules could not be checked. **Automatic through your alert e-mails** (see below) |
+| idealista.com | Never scraped: it blocks automated readers and its terms forbid getting around that. **Automatic through its official Search API** once you add your key (see below) |
+| pisos.com, milanuncios.com | **Not automatic**: milanuncios blocks automated readers, and pisos.com's rules could not be checked. Search link and saved pages only |
 | fincasrusticas.org | **Not automatic**: its robots.txt could not be read. Search link and saved pages only |
 | badi.com | **Not automatic**: rooms are searched inside its app |
 | vrbo.com | **Not automatic**: its robots.txt disallows search pages. Search link only |
 
 Portals that refuse automated reading are never bypassed.
 
-### Switching on idealista, pisos.com and milanuncios
-**1. idealista's official API.** Request Search API access at https://developers.idealista.com. Approval and quota are up to idealista. Add the key and secret as `IDEALISTA_API_KEY` and `IDEALISTA_API_SECRET` in two places: in Cloudflare (Worker → Settings → Variables and secrets) for the Scan button, and in GitHub (Settings → Secrets and variables → Actions) for the Actions scan. Each scan makes one API request per search, and the Worker caches results for 6 hours.
-
-**2. Alert e-mails.** On idealista, pisos.com and milanuncios, save your searches and turn on e-mail alerts. In GitHub, add the secrets `IMAP_HOST` (e.g. `imap.gmail.com`), `IMAP_USER` and `IMAP_PASSWORD`. Use an *app password*, not your normal one. Then run Actions → **Read alert e-mails**. The mailbox is opened read-only, so nothing is marked as read, moved or deleted. The workflow reads alerts from the last 7 days (change this with `ALERT_DAYS`), finds the offers in them, unwraps click-tracking links and adds them to `data/saved.json`. Add a `schedule:` to `.github/workflows/alerts.yml` to run it every morning.
+### Switching on idealista (official API)
+Request Search API access at https://developers.idealista.com. Approval and quota are up to idealista. Add the key and secret as `IDEALISTA_API_KEY` and `IDEALISTA_API_SECRET` in two places: in Cloudflare (Worker → Settings → Variables and secrets) for the Scan button, and in GitHub (Settings → Secrets and variables → Actions) for the Actions scan. Each scan makes one API request per search, and the Worker caches results for 6 hours.
 
 ### Adding pages yourself
 1. Open the search in your browser and save the results page (Ctrl+S → "Web page, complete", or .mhtml).

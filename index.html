@@ -180,10 +180,7 @@
     <div class="box">
       <h2 data-t="setup.title"></h2>
       <p class="hint" data-t="setup.hint"></p>
-      <h5 style="margin:10px 0 4px" data-t="setup.apiTitle"></h5>
       <p class="hint" data-t="setup.api"></p>
-      <h5 style="margin:10px 0 4px" data-t="setup.alertsTitle"></h5>
-      <p class="hint" data-t="setup.alerts"></p>
     </div>
     <div class="box">
       <h2 data-t="saved.howTitle"></h2>
@@ -560,9 +557,9 @@ function renderMarket() {
 
 // ==================== SOURCES ====================
 const SOURCE_LIST = [
-  ["idealista.com", "src.idealista"], ["fotocasa.es", "src.fotocasa"], ["habitaclia.com", "src.auto"], ["pisos.com", "src.alerts"], ["yaencontre.com", "src.auto"],
+  ["idealista.com", "src.idealista"], ["fotocasa.es", "src.fotocasa"], ["habitaclia.com", "src.auto"], ["pisos.com", "src.unchecked"], ["yaencontre.com", "src.auto"],
   ["terrenos.es", "src.land"], ["cocampo.com", "src.land"], ["fincasrusticas.org", "src.unchecked"], ["afinca.es", "src.land"], ["aldeasabandonadas.com", "src.villages"],
-  ["kyero.com", "src.kyero"], ["thinkspain.com", "src.province"], ["spainpropertyportal.com", "src.spp"], ["milanuncios.com", "src.alerts"], ["badi.com", "src.badi"],
+  ["kyero.com", "src.kyero"], ["thinkspain.com", "src.province"], ["spainpropertyportal.com", "src.spp"], ["milanuncios.com", "src.blocked"], ["badi.com", "src.badi"],
   ["spotahome.com", "src.rent"], ["housinganywhere.com", "src.rent"], ["airbnb.com", "src.airbnb"], ["vrbo.com", "src.vrbo"],
 ];
 function renderSources() {
