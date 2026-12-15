@@ -37,6 +37,11 @@ Each portal's robots.txt was checked in December 2026. Only the pages it allows 
 
 Portals that refuse automated reading are never bypassed.
 
+### Adding idealista offers while you browse (bookmark)
+In the app, the Sources tab has a **📥 Send to Home Finder** bookmark. Open a results page on idealista yourself (pisos.com, milanuncios, fotocasa, habitaclia, yaencontre, badi, vrbo and fincasrusticas work too) and tap the bookmark. It copies the offers on your screen (link, card text and photo) and opens the app with them. They are evaluated and ranked with the rest, and kept on that device for 30 days. Nothing is read from those sites automatically.
+- **Computer:** drag the yellow button to the bookmarks bar.
+- **Phone (Chrome):** copy the bookmark code and save it as a bookmark's address. On a results page, type the bookmark's name in the address bar and tap it.
+
 ### Switching on idealista (official API)
 Request Search API access at https://developers.idealista.com. Approval and quota are up to idealista. Add the key and secret as `IDEALISTA_API_KEY` and `IDEALISTA_API_SECRET` in two places: in Cloudflare (Worker → Settings → Variables and secrets) for the Scan button, and in GitHub (Settings → Secrets and variables → Actions) for the Actions scan. Each scan makes one API request per search, and the Worker caches results for 6 hours.
 

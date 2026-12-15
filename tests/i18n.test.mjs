@@ -15,6 +15,7 @@ const dyn = {
   "finish.": ["reform", "renovated", "new", "good"], "land.": ["urban", "developable", "rustic"], "util.": ["water", "electricity", "sewage", "road"],
   "holiday.rules.": ["banned", "restricted", "regulated"], "hol.short.": ["banned", "restricted", "regulated"],
   "pro.": ["cheaper", "billsIncluded", "furnished"], "con.": ["pricier", "noPets", "agencyFee"], "ask.": ["bills", "deposit", "agency", "minTerm"],
+  "imp.": ["title","hint","button","copy","copied","dragHint","pcTitle","pc","phoneTitle","phone","count","done","status"], "badge.": ["imported"],
   "unk.": ["area", "plot", "lift", "terrace", "pool", "place"],
 };
 for (const [p, xs] of Object.entries(dyn)) for (const x of xs) used.add(p + x);

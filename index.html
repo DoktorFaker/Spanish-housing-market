@@ -172,6 +172,20 @@
   </section>
 
   <section class="panel" id="p-sources">
+    <div class="box" id="imp-box">
+      <h2 data-t="imp.title"></h2>
+      <p class="hint" data-t="imp.hint"></p>
+      <div class="row" style="margin-top:4px">
+        <a class="btn main" id="imp-link" href="#" data-t="imp.button"></a>
+        <button class="btn" onclick="copyBookmarklet()" data-t="imp.copy"></button>
+        <span class="muted" id="imp-msg"></span>
+      </div>
+      <h5 style="margin:14px 0 4px" data-t="imp.pcTitle"></h5>
+      <p class="hint" data-t="imp.pc"></p>
+      <h5 style="margin:10px 0 4px" data-t="imp.phoneTitle"></h5>
+      <p class="hint" data-t="imp.phone"></p>
+      <p class="hint" id="imp-count"></p>
+    </div>
     <div class="box">
       <h2 data-t="sources.title"></h2>
       <p class="hint" data-t="sources.hint"></p>
@@ -372,13 +386,18 @@ function sorted(items) {
 
 function renderReport() {
   const s = document.getElementById("summary"), list = document.getElementById("list"), st = document.getElementById("status"), so = document.getElementById("sorts");
+  const imp = importedFor(crit);
+  if (!report && imp.length) report = { items: [], portals: {}, stats: null, criteria: crit, importedOnly: true };
   if (!report) { s.innerHTML = ""; list.innerHTML = `<div class="empty">${t("scan.empty")}</div>`; st.innerHTML = ""; so.innerHTML = ""; return; }
   const r = report.stats || {};
   s.innerHTML = `<b>${t("scan.summary", r.found ?? "—", r.shown ?? report.items.length)}</b>${report.fromFeed ? ` <span class="muted">· ${t("scan.fromFeed", report.fromFeed)}</span>` : ""}`;
   st.innerHTML = Object.entries(report.portals || {}).map(([n, x]) => x.external ? `${esc(n)}: ${x.listings}` :
     `${esc(n)}: <b class="${x.read ? "ok" : "no"}">${x.read}/${x.pages}</b> ${t("scan.pages")}, ${x.listings} ${t("scan.listings")}${x.error ? ` (${esc(x.error)})` : ""}`).join(" · ");
   so.innerHTML = `${t("sort.label")} <select onchange="sortBy=this.value;renderReport()">${["rank", "price", "ppm2", "newest"].map(k => `<option value="${k}" ${sortBy === k ? "selected" : ""}>${t("sort." + k)}</option>`).join("")}</select>`;
-  const items = sorted(report.items || []);
+  const have = new Set((report.items || []).map(x => Portals.listingKey(x.url)));
+  const extra = imp.filter(x => !have.has(Portals.listingKey(x.url)));
+  if (extra.length) st.innerHTML += `${st.innerHTML ? " · " : ""}${t("imp.status", extra.length)}`;
+  const items = sorted((report.items || []).concat(extra));
   list.innerHTML = items.length ? items.map((p, i) => card(p, i)).join("") : `<div class="empty">${t("scan.none")}</div>`;
   watchPhotos(list);
 }
@@ -479,7 +498,7 @@ function card(p, i) {
   }
   const unk = (p.unknown || []).length ? `<div class="warn">${t("unknown", p.unknown.map(u => t("unk." + u)).join(", "))}</div>` : "";
   return `<article class="card ${i === 0 && sortBy === "rank" ? "top" : ""}">
-    <div class="c-head"><span>${i != null ? `<span class="rank">#${i + 1}</span> ` : ""}${esc(p.portal || "")}${isNew ? ` <span class="badge new">${t("badge.new")}</span>` : ""}</span>
+    <div class="c-head"><span>${i != null ? `<span class="rank">#${i + 1}</span> ` : ""}${esc(p.portal || "")}${isNew ? ` <span class="badge new">${t("badge.new")}</span>` : ""}${p.source === "imported" ? ` <span class="badge">${t("badge.imported")}</span>` : ""}</span>
       <button class="btn" style="padding:3px 9px" onclick='toggleSave(${JSON.stringify(p.url)})' title="${t("save")}">${saved ? "★" : "☆"}</button></div>
     ${photoTag(p)}
     <a class="c-title" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title || p.url)}</a>
@@ -566,6 +585,89 @@ function renderSources() {
   document.getElementById("sources").innerHTML = SOURCE_LIST.map(([n, k]) => `<div><b>${n}</b><span>${t(k)}</span></div>`).join("");
 }
 
+// ==================== IMPORT FROM YOUR OWN BROWSING ====================
+// A bookmark ("bookmarklet") you tap on a results page of idealista, pisos.com, milanuncios…
+// while browsing it yourself. It copies the offers shown on your screen (link, card text,
+// photo) and opens this site with them. Nothing is read automatically from those portals.
+function bookmarkletCode() {
+  const app = location.origin + location.pathname;
+  const src = String.raw`(()=>{const R=[/idealista\.com\/inmueble\/\d{6,10}/,/pisos\.com\/(?:comprar|alquilar)\/[a-z0-9_-]*\d{6,}/,/milanuncios\.com\/[a-z0-9-]+\/[a-z0-9-]+-\d{6,12}\.htm/,/fotocasa\.es\/es\/(?:comprar|alquiler)\/vivienda\/.+\/\d{6,10}\/d/,/habitaclia\.com\/(?:comprar|alquiler)[\/-]/,/yaencontre\.com\/(?:venta|alquiler)\/[a-z-]+\/inmueble-/,/badi\.com\/(?:[a-z]{2}\/)?room\/\d+/,/vrbo\.com\/(?:[a-z]{2}-[a-z]{2}\/)?\d{6,9}/,/fincasrusticas\.org\/.*\d{3,}/];` +
+    `const key=h=>h.split(/[?#]/)[0],ok=h=>R.some(r=>r.test(h)),seen=new Set(),out=[];` +
+    `const other=(el,h)=>[...el.querySelectorAll('a[href]')].some(x=>{const k=key(x.href);return k!==h&&ok(k)});` +
+    `for(const a of document.querySelectorAll('a[href]')){const h=key(a.href);if(seen.has(h)||!ok(h))continue;seen.add(h);` +
+    `let c=a;while(c.parentElement&&c.parentElement!==document.body&&!other(c.parentElement,h))c=c.parentElement;` +
+    `const i=[...c.querySelectorAll('img')].map(x=>x.currentSrc||x.src||x.getAttribute('data-src')||x.getAttribute('data-ondemand-img')||'').find(u=>/^https?:/.test(u)&&!/logo|icon|svg|data:/i.test(u))||'';` +
+    // the card's text with a space between every piece ("2 hab." "81 m²" sit in separate boxes)
+    `const w=document.createTreeWalker(c,NodeFilter.SHOW_TEXT);let tx='';while(w.nextNode()){const n=w.currentNode,pe=n.parentElement;if(pe&&!/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(pe.tagName))tx+=n.nodeValue+' '}` +
+    String.raw`out.push({u:h,t:tx.replace(/\s+/g,' ').trim().slice(0,900),i})}` +
+    `if(!out.length){alert('No offers found on this page. Open a list of results and try again.');return}` +
+    `window.open('${app}#import='+encodeURIComponent(JSON.stringify({p:location.href,o:out.slice(0,60)})),'_blank')})()`;
+  return "javascript:" + encodeURIComponent(src);
+}
+function copyBookmarklet() {
+  const code = bookmarkletCode();
+  const done = () => { document.getElementById("imp-msg").textContent = t("imp.copied"); };
+  if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => prompt("", code));
+  else prompt("", code);
+}
+function renderImport() {
+  const a = document.getElementById("imp-link");
+  a.setAttribute("href", bookmarkletCode());
+  a.onclick = () => { alert(t("imp.dragHint")); return false; };
+  const n = LS.get("imported", []).length;
+  document.getElementById("imp-count").textContent = n ? t("imp.count", n) : "";
+}
+// offers you imported (kept 30 days on this device), evaluated for the current mode
+function importedFor(c) {
+  const cc = HomeScan.withDefaults({ ...c });
+  return LS.get("imported", []).map(x => ({ ...x })).filter(p => HomeScan.check(p, cc).ok).map(p => {
+    HomeScan.evaluate(p, cc, { ...((report && report.ctx) || {}), usdToEur });
+    p.unknown = HomeScan.check(p, cc).unknown;
+    return p;
+  });
+}
+function importFromHash() {
+  if (!location.hash.startsWith("#import=")) return;
+  let data;
+  try { data = JSON.parse(decodeURIComponent(location.hash.slice(8))); } catch (e) { return; }
+  history.replaceState(null, "", location.pathname + location.search);
+  const page = String(data.p || "");
+  let host = "";
+  try { host = new URL(page).hostname.replace(/^www\./, ""); } catch (e) {}
+  const pageLo = SpainData.fold(page);
+  const rent = /alquiler|alquilar|for-rent|habitacion|\/room/.test(pageLo);
+  const land = /terreno|solar|finca|parcela/.test(pageLo);
+  const city = SpainData.detectCity(page.replace(/[-_/]/g, " "));
+  const today = new Date().toISOString().slice(0, 10);
+  const items = [];
+  for (const o of data.o || []) {
+    if (!/^https:\/\//.test(o.u || "")) continue;
+    const d = ListingES.parse(String(o.t || ""), `${land ? "terreno " : ""}${rent ? "alquiler " : ""}${o.u}`);
+    if (!d.price) continue;
+    let ph = host;
+    try { ph = new URL(o.u).hostname.replace(/^www\./, ""); } catch (e) {}
+    const x = { ...d, url: o.u, portal: ph, source: "imported", title: String(o.t || "").split(/\s(?=\d[\d.,\s]*€)/)[0].slice(0, 120) || ListingES.slugTitle(o.u), thumbnail: /^https:/.test(o.i || "") ? o.i : undefined, firstSeen: today };
+    if (rent) x.rental = true;
+    if (land && !x.type) x.type = "land";
+    if (!x.city && city) x.city = city;
+    if (city && SpainData.CITIES[city]) x.province = SpainData.CITIES[city].prov;
+    items.push(x);
+  }
+  // keep earlier imports (30 days); the newest copy of an offer wins
+  const cutoff = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  const byKey = new Map(LS.get("imported", []).filter(x => (x.firstSeen || today) >= cutoff).map(x => [Portals.listingKey(x.url), x]));
+  for (const x of items) { const k = Portals.listingKey(x.url); const old = byKey.get(k); byKey.set(k, { ...x, firstSeen: old ? old.firstSeen : today }); }
+  LS.set("imported", [...byKey.values()]);
+  // show them: switch to the city and mode of the page you imported from
+  if (city) crit.city = city;
+  if (rent && crit.mode !== "rent") { crit.mode = "rent"; crit.type = "both"; }
+  else if (land) crit.mode = "land";
+  else if (!rent && (crit.mode === "rent" || crit.mode === "land")) crit.mode = "invest";
+  saveCrit();
+  importNote = t("imp.done", items.length, host || "?");
+}
+let importNote = "";
+
 // ==================== START ====================
 function renderStatic() {
   document.documentElement.lang = I18N.lang();
@@ -575,10 +677,12 @@ function renderStatic() {
   sel.innerHTML = I18N.LANGS.map(l => `<option value="${l.code}" ${l.code === I18N.lang() ? "selected" : ""}>${l.name}</option>`).join("");
 }
 function renderAll() {
-  renderStatic(); renderModes(); renderCrit(); renderManual(); renderReport(); renderMarket(); renderSources();
+  renderStatic(); renderModes(); renderCrit(); renderManual(); renderReport(); renderMarket(); renderSources(); renderImport();
+  if (importNote) document.getElementById("progress").textContent = importNote;
   if (tab === "saved") renderSaved();
   if (lastChecked) showChecked(lastChecked);
 }
+importFromHash();
 renderAll();
 loadFx();
 loadFeed();
