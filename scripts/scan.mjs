@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
+// an HTML parser like the browser's, so photos are matched to their own listing card
+try { globalThis.DOMParser = globalThis.DOMParser || (await import("linkedom")).DOMParser; } catch {}
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const S = require("../lib/regions.js");
 const P = require("../lib/portals.js");
